@@ -1,7 +1,7 @@
 import math
 from numbers import Number
-from .types import Quantity, is_number, get_external_type_name, Array
-from .functions import coerce_to, dispatch
+from .types import Quantity, is_number, get_external_type_name, Array, coerce_to
+from .functions import dispatch
 from .units import lookup_unit, QSPACE, UNITLESS, InvalidPrefixError
 from .probability import ComparisonOp
 

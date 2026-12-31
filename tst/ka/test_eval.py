@@ -1,5 +1,6 @@
 import math
 from fractions import Fraction as frac
+from unittest.mock import Mock
 
 import pytest
 
@@ -7,7 +8,7 @@ from ka.tokens import tokenise
 from ka.functions import UnknownFunctionError, NoMatchingFunctionSignatureError
 from ka.parse import parse_tokens, ParsingError
 from ka.eval import eval_parse_tree, EvalError
-from ka.types import (Quantity, Array, Interval, KaRuntimeError,
+from ka.types import (Quantity, Array, Combinatoric, Interval, KaRuntimeError,
     instant_from_iso)
 from ka.units import M, S, K
 
@@ -100,6 +101,37 @@ def test_combinatoric_quantities():
         ("C(5,2) degC", Quantity(frac(5663, 20), K)),
         ("(3!) km to m", 6000),
     ])
+
+@pytest.mark.parametrize("expression, method, expected", [
+    ("line({2!,3!}, {C(4,2),1/2})", "plot", [[2, 6], [6, frac(1, 2)]]),
+    ("scatter({1,2}, {2!,3!})", "scatter", [[1, 2], [2, 6]]),
+    ("histogram({2!,3!})", "hist", [[2, 6]]),
+    ("histogram({2!/3!,21!})", "hist", [[1/3, math.factorial(21)]]),
+    ("histogram({2!,3!}, bin_width: 2)", "hist", [[2, 6]]),
+])
+def test_combinatoric_plot_data(monkeypatch, expression, method, expected):
+    plt = Mock()
+    monkeypatch.setattr("ka.plot.plt", plt)
+    get_result(expression).func()
+    args, _ = getattr(plt, method).call_args
+    # Combinatoric.__eq__ resolves the value, so equality alone isn't enough.
+    assert not any(isinstance(x, Combinatoric) for xs in args for x in xs)
+    assert [list(xs) for xs in args] == expected
+
+def test_combinatoric_plot_ticks(monkeypatch):
+    plt = Mock()
+    monkeypatch.setattr("ka.plot.plt", plt)
+    get_result("options(xticks: {2!,3!}, yticks: {2!/3!})").pre_plot_do()
+    for call, expected in [(plt.xticks, [2, 6]), (plt.yticks, [frac(1, 3)])]:
+        _, kwargs = call.call_args
+        assert list(kwargs["ticks"]) == [float(x) for x in expected]
+        assert kwargs["labels"] == expected
+
+def test_plot_rejects_non_numbers():
+    validate_fail('line({1,2}, {2!,"x"})', KaRuntimeError)
+    validate_fail('scatter({{1}}, {2})', KaRuntimeError)
+    validate_fail('histogram({2!,3 m})', KaRuntimeError)
+    validate_fail('options(xticks: {"x"})', KaRuntimeError)
 
 def test_quantities():
     validate_results([
