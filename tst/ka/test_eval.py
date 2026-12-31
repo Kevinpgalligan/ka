@@ -93,6 +93,14 @@ def test_combinatorics():
         ("sin(3!)", math.sin(6)),
     ])
 
+def test_combinatoric_quantities():
+    validate_results([
+        ("(16! * 6^16/8) bits to trillions", frac(math.factorial(16) * 6**16, 8 * 10**12)),
+        ("(5! / 7!) s", Quantity(frac(1, 42), S)),
+        ("C(5,2) degC", Quantity(frac(5663, 20), K)),
+        ("(3!) km to m", 6000),
+    ])
+
 def test_quantities():
     validate_results([
         ("5 m | s", Quantity(5, M / S)),
@@ -124,6 +132,12 @@ def test_unassigned_variable():
 
 def test_convert_non_quantity():
     validate_fail("5 to m")
+
+def test_convert_unitless_number():
+    validate_result("18 to dozens", frac(3, 2))
+    validate_result("(4!) to dozens", 2)
+    validate_fail("(4!) to m")
+    validate_fail("{1,2} to dozens")
 
 def test_convert_incompatible_units():
     validate_fail("5m to s")

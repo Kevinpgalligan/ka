@@ -1,7 +1,8 @@
 import math
+from numbers import Number
 from .types import Quantity, is_number, get_external_type_name, Array
-from .functions import dispatch
-from .units import lookup_unit, QSPACE, InvalidPrefixError
+from .functions import coerce_to, dispatch
+from .units import lookup_unit, QSPACE, UNITLESS, InvalidPrefixError
 from .probability import ComparisonOp
 
 CONSTANTS = {
@@ -96,10 +97,14 @@ def make_quantity(magnitude, unit_signature):
     if not is_number(magnitude):
         raise EvalError(f"Tried to add units on top of existing units. Only a magnitude can be tagged with units.")
     qv, multiple, offset = compose_units(unit_signature)
+    # Unlike dispatched arithmetic, the scale and offset need a concrete number.
+    magnitude = coerce_to(magnitude, Number)
     return Quantity(multiple*magnitude + offset, qv)
 
 def convert_quantity(quantity, unit_sig):
     qv, multiple, offset = compose_units(unit_sig)
+    if is_number(quantity) and qv == UNITLESS:
+        quantity = Quantity(quantity, UNITLESS)
     if not isinstance(quantity, Quantity):
         raise EvalError(f"Tried to change unit of {get_external_type_name(quantity)}, which doesn't have a unit in the first place.")
     if qv != quantity.qv:
