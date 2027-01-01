@@ -7,3 +7,5 @@ env/
 *.swp
 *.tar.gz
 deb_dist/
+tags
+venv/

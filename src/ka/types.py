@@ -203,10 +203,17 @@ def resolve_combinatoric(co):
     return co.resolve()
 
 def coerce_to(x, t):
-    # Converts value x to type t, assuming that it's a valid conversion.
-    if isinstance(x, Combinatoric) and t == Number:
-        return resolve_combinatoric(x)
+    # Converts value x to type t. It is assumed to be a valid coercion.
+    if t == Number:
+        return coerce_to_number(x)
     return x
+
+def coerce_to_number(x):
+    if isinstance(x, Combinatoric):
+        return resolve_combinatoric(x)
+    if is_number(x):
+        return x
+    raise KaRuntimeError(f"Tried to coerce {get_external_type_name(t)} to a number.")
 
 class Instant:
     def __init__(self, dt):

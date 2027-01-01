@@ -1,6 +1,5 @@
 import math
-from numbers import Number
-from .types import Quantity, is_number, get_external_type_name, Array, coerce_to
+from .types import Quantity, is_number, get_external_type_name, Array, coerce_to_number
 from .functions import dispatch
 from .units import lookup_unit, QSPACE, UNITLESS, InvalidPrefixError
 from .probability import ComparisonOp
@@ -97,9 +96,7 @@ def make_quantity(magnitude, unit_signature):
     if not is_number(magnitude):
         raise EvalError(f"Tried to add units on top of existing units. Only a magnitude can be tagged with units.")
     qv, multiple, offset = compose_units(unit_signature)
-    # Unlike dispatched arithmetic, the scale and offset need a concrete number.
-    magnitude = coerce_to(magnitude, Number)
-    return Quantity(multiple*magnitude + offset, qv)
+    return Quantity(multiple*coerce_to_number(magnitude) + offset, qv)
 
 def convert_quantity(quantity, unit_sig):
     qv, multiple, offset = compose_units(unit_sig)

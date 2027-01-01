@@ -1,4 +1,4 @@
-from .types import Array, KaRuntimeError, coerce_to, is_true
+from .types import Array, KaRuntimeError, coerce_to_number, is_true, Combinatoric
 from .utils import _g, separate_kwargs
 from numbers import Number
 import itertools
@@ -26,8 +26,8 @@ class PlotOptions(Plot):
         self.ylog = ylog
         self.xlog = xlog
         self.legend = legend
-        self.xticks = numerical_array(xticks) if xticks is not None else None
-        self.yticks = numerical_array(yticks) if yticks is not None else None
+        self.xticks = numerical_array(xticks) if xticks else None
+        self.yticks = numerical_array(yticks) if yticks else None
         self.integer_x_ticks = integer_x_ticks
         self.integer_y_ticks = integer_y_ticks
 
@@ -153,12 +153,20 @@ def only_not_none(dictionary):
     return dict((k, v) for k, v in dictionary.items()
                        if v is not None)
 
-def numerical_array(xs):
-    if any(not isinstance(x, Number) for x in xs):
-        raise KaRuntimeError("Tried to plot a non-numerical value.")
-    # Combinatorics are Numbers, but plotting needs their concrete values.
-    # Keep an Array for histogram's min/max dispatch.
-    return Array([coerce_to(x, Number) for x in xs])
+def numerical_array(xs: Array):
+    """Returns an array of numerical values, appropriate for the plotting interface.
+    If all the values are already numerical, it'll just return the original array."""
+    has_combinatoric = False
+    for x in xs:
+        if not isinstance(x, Number):
+            raise KaRuntimeError("Tried to plot a non-numerical value.")
+        if isinstance(x, Combinatoric):
+            has_combinatoric = True
+            break
+    if has_combinatoric:
+        # Combinatorics are Numbers, but plotting needs their concrete values.
+        return Array([coerce_to_number(x) for x in xs])
+    return xs
 
 def plot_positions(xs):
     # Fractions and large ints produce object arrays that numpy.isfinite

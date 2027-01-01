@@ -7,14 +7,14 @@ import random
 
 from .types import (simplify_type, Quantity, get_external_type_name,
     Array, Combinatoric, IntRange, fraction_divide, is_true,
-    coerce_to, resolve_combinatoric,
     String, Bool, get_type_as_string, is_type, now, Instant,
     instant_plus_quantity, instant_plus_int, instant_minus_quantity,
     instant_minus_int, today, floor_instant, ceil_instant,
     instant_minus_instant, Interval, Any, KaRuntimeError,
     instant_lt, instant_leq, instant_gt, instant_geq,
     interval_get_upper, interval_get_lower, get_year, get_month,
-    get_day, get_hour, get_minute, get_second, TypeAlias)
+    get_day, get_hour, get_minute, get_second, TypeAlias,
+    coerce_to, resolve_combinatoric)
 from .units import QSPACE
 from .probability import (Binomial, Poisson, Geometric, Bernoulli,
                           UniformInt, Exponential, Uniform, Gaussian,
@@ -545,8 +545,8 @@ register_function(ka_range, "range", (Number, Number, Number),
 ############
 # Plotting #
 ############
-# Had to move this here so it could use `dispatch` without a circular
-# dependency.
+# Had to move this here from plot.py so that it could
+# use `dispatch` without a circular dependency.
 def histogram(xs, **kwargs):
     xs = numerical_array(xs)
     sel, o = separate_kwargs(kwargs,
