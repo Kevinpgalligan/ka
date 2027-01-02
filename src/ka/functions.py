@@ -7,6 +7,7 @@ import random
 
 from .types import (simplify_type, Quantity, get_external_type_name,
     Array, Combinatoric, IntRange, fraction_divide, is_true,
+    coerce_to, resolve_combinatoric,
     String, Bool, get_type_as_string, is_type, now, Instant,
     instant_plus_quantity, instant_plus_int, instant_minus_quantity,
     instant_minus_int, today, floor_instant, ceil_instant,
@@ -20,7 +21,7 @@ from .probability import (Binomial, Poisson, Geometric, Bernoulli,
                           RandomVariable, Event, DoubleEvent, ComparisonOp,
                           DiscreteRandomVariable, unit)
 from .utils import lazy_choose, lazy_factorial, _g, separate_kwargs
-from .plot import (plot, line, check_all_numerical, Plot, PlotDrawing,
+from .plot import (plot, line, numerical_array, plot_positions, Plot, PlotDrawing,
     only_not_none, vline, hline, scatter, text, options, get_plt)
 from functools import cmp_to_key
 
@@ -226,15 +227,6 @@ def intify(f):
     def f_new(x, y):
         return 1 if f(x, y) else 0
     return f_new
-
-def resolve_combinatoric(co):
-    return co.resolve()
-
-def coerce_to(x, t):
-    # Converts value x to type t, assuming that it's a valid conversion.
-    if isinstance(x, Combinatoric) and t == Number:
-        return resolve_combinatoric(x)
-    return x
 
 def is_fractional(x):
     return not is_true(dispatch("==", (dispatch("int", (x,)), x)))
@@ -556,7 +548,7 @@ register_function(ka_range, "range", (Number, Number, Number),
 # Had to move this here so it could use `dispatch` without a circular
 # dependency.
 def histogram(xs, **kwargs):
-    check_all_numerical(xs)
+    xs = numerical_array(xs)
     sel, o = separate_kwargs(kwargs,
         ["label", "cumulative", "normalise", "colour",
          "num_bins", "bin_width", "start", "align", "border_colour"])
@@ -594,7 +586,7 @@ def histogram(xs, **kwargs):
             align=_g(sel, "align", "mid"),
             bins=bins,
             edgecolor=_g(sel, "border_colour"))
-        get_plt().hist(xs, **only_not_none(params))
+        get_plt().hist(plot_positions(xs), **only_not_none(params))
     return PlotDrawing(do, o)
 
 plot_option_types = dict(

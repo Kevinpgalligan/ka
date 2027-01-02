@@ -1,4 +1,4 @@
-from .types import KaRuntimeError, is_true
+from .types import Array, KaRuntimeError, coerce_to, is_true
 from .utils import _g, separate_kwargs
 from numbers import Number
 import itertools
@@ -26,8 +26,8 @@ class PlotOptions(Plot):
         self.ylog = ylog
         self.xlog = xlog
         self.legend = legend
-        self.xticks = xticks
-        self.yticks = yticks
+        self.xticks = numerical_array(xticks) if xticks is not None else None
+        self.yticks = numerical_array(yticks) if yticks is not None else None
         self.integer_x_ticks = integer_x_ticks
         self.integer_y_ticks = integer_y_ticks
 
@@ -49,10 +49,10 @@ class PlotOptions(Plot):
         if self.ylabel:
             plt.ylabel(self.ylabel)
         if self.xticks:
-            plt.xticks(ticks=self.xticks,
-                       labels=format_tick_labels(self.yticks))
+            plt.xticks(ticks=plot_positions(self.xticks),
+                       labels=format_tick_labels(self.xticks))
         if self.yticks:
-            plt.yticks(ticks=self.yticks,
+            plt.yticks(ticks=plot_positions(self.yticks),
                        labels=format_tick_labels(self.yticks))
         if self.integer_x_ticks and is_true(self.integer_x_ticks):
             set_integer_ticks(plt.gcf().gca().xaxis)
@@ -134,8 +134,8 @@ def get_plt():
     return plt
 
 def line(xs, ys, **kwargs):
-    check_all_numerical(xs)
-    check_all_numerical(ys)
+    xs = numerical_array(xs)
+    ys = numerical_array(ys)
     sel, o = separate_kwargs(kwargs,
         ["label", "colour", "marker", "markercolour"])
     def do():
@@ -153,13 +153,25 @@ def only_not_none(dictionary):
     return dict((k, v) for k, v in dictionary.items()
                        if v is not None)
 
-def check_all_numerical(xs):
+def numerical_array(xs):
     if any(not isinstance(x, Number) for x in xs):
         raise KaRuntimeError("Tried to plot a non-numerical value.")
+    # Combinatorics are Numbers, but plotting needs their concrete values.
+    # Keep an Array for histogram's min/max dispatch.
+    return Array([coerce_to(x, Number) for x in xs])
+
+def plot_positions(xs):
+    # Histogram bin limits and older Matplotlib tick locators use isfinite,
+    # which rejects object arrays. Line and scatter handle these inputs directly.
+    import numpy as np
+    positions = np.asarray(xs)
+    if positions.dtype.hasobject:
+        return positions.astype(float)
+    return positions
 
 def scatter(xs, ys, **kwargs):
-    check_all_numerical(xs)
-    check_all_numerical(ys)
+    xs = numerical_array(xs)
+    ys = numerical_array(ys)
     sel, o = separate_kwargs(kwargs,
         ["label", "colour", "marker", "size"])
     def do():

@@ -199,6 +199,15 @@ class Combinatoric(numbers.Number):
             "}"
         ])
 
+def resolve_combinatoric(co):
+    return co.resolve()
+
+def coerce_to(x, t):
+    # Converts value x to type t, assuming that it's a valid conversion.
+    if isinstance(x, Combinatoric) and t == Number:
+        return resolve_combinatoric(x)
+    return x
+
 class Instant:
     def __init__(self, dt):
         self.dt = dt
