@@ -161,9 +161,13 @@ def numerical_array(xs):
     return Array([coerce_to(x, Number) for x in xs])
 
 def plot_positions(xs):
-    # Fractions and large ints produce object arrays that numpy.isfinite
-    # can't handle. Keep the exact values for tick labels and bin calculations.
-    return [float(x) for x in xs]
+    # Histogram bin limits and older Matplotlib tick locators use isfinite,
+    # which rejects object arrays. Line and scatter handle these inputs directly.
+    import numpy as np
+    positions = np.asarray(xs)
+    if positions.dtype.hasobject:
+        return positions.astype(float)
+    return positions
 
 def scatter(xs, ys, **kwargs):
     xs = numerical_array(xs)
